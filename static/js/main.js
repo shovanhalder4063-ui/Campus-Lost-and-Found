@@ -3,6 +3,47 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
+  const themeToggles = document.querySelectorAll(".theme-toggle, .mobile-theme-toggle");
+
+  function updateThemeControls() {
+    const isDark = document.documentElement.classList.contains("dark-theme");
+    themeToggles.forEach((toggle) => {
+      toggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      toggle.setAttribute("aria-pressed", isDark ? "true" : "false");
+      const label = toggle.querySelector("span");
+      if (label) label.textContent = isDark ? "Light mode" : "Dark mode";
+    });
+  }
+
+  themeToggles.forEach((toggle) => {
+    toggle.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.toggle("dark-theme");
+      localStorage.setItem("campus-theme", isDark ? "dark" : "light");
+      updateThemeControls();
+    });
+  });
+
+  updateThemeControls();
+
+  const backgroundVideo = document.querySelector(".site-background-video");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  if (backgroundVideo) {
+    if (reducedMotion.matches) {
+      backgroundVideo.pause();
+    } else {
+      backgroundVideo.play().catch(() => {});
+    }
+
+    reducedMotion.addEventListener("change", (event) => {
+      if (event.matches) {
+        backgroundVideo.pause();
+      } else {
+        backgroundVideo.play().catch(() => {});
+      }
+    });
+  }
+
   // 1. Initialize Lucide Icons
   if (window.lucide) {
     window.lucide.createIcons();

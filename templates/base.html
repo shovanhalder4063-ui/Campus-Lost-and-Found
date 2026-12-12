@@ -17,15 +17,29 @@
   
   <!-- Lucide Icons via unpkg -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem("campus-theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add("dark-theme");
+      }
+    })();
+  </script>
 </head>
 <body>
+  <!-- Fixed ambient background video -->
+  <video class="site-background-video" autoplay muted loop playsinline aria-hidden="true">
+    <source src="{{ url_for('static', filename='videos/bwu-intro-video.mp4') }}" type="video/mp4">
+  </video>
+  <div class="site-background-overlay" aria-hidden="true"></div>
 
   <!-- Top Navigation Header -->
   <header class="navbar">
     <div class="container navbar-inner">
       <a href="{{ url_for('index') }}" class="brand">
         <div class="brand-icon">
-          <i data-lucide="compass"></i>
+          <img src="{{ url_for('static', filename='images/BWU-LOGO.png') }}" alt="BRAINWARE University logo">
         </div>
         <div class="brand-text">
           <span class="brand-name">Campus<span class="brand-accent">L&amp;F</span></span>
@@ -68,6 +82,10 @@
 
       <!-- Header Action Buttons -->
       <div class="nav-actions">
+        <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode">
+          <i data-lucide="moon" class="theme-icon-dark"></i>
+          <i data-lucide="sun" class="theme-icon-light"></i>
+        </button>
         {% if current_user.is_authenticated %}
           <div class="user-menu-pill">
             <div class="user-avatar" title="{{ current_user.name }}">
@@ -117,6 +135,11 @@
         {% endif %}
 
         <div class="mobile-nav-links">
+          <button class="mobile-theme-toggle" type="button">
+            <i data-lucide="moon" class="theme-icon-dark"></i>
+            <i data-lucide="sun" class="theme-icon-light"></i>
+            <span>Dark mode</span>
+          </button>
           <a href="{{ url_for('index') }}" class="mobile-nav-item {% if request.endpoint == 'index' %}active{% endif %}">
             <i data-lucide="home"></i> Home
           </a>
@@ -184,7 +207,7 @@
         <div class="footer-col-main">
           <div class="footer-brand">
             <div class="brand-icon small">
-              <i data-lucide="compass"></i>
+              <img src="{{ url_for('static', filename='images/BWU-LOGO.png') }}" alt="BRAINWARE University logo">
             </div>
             <span class="brand-name">Campus<span class="brand-accent">L&amp;F</span></span>
           </div>
