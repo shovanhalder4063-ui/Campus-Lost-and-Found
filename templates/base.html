@@ -50,7 +50,7 @@
 
       <!-- Desktop Navigation Links -->
       <nav>
-        <ul class="nav-links">
+        <ul class="nav-links{% if current_user.is_authenticated %} nav-links-authenticated{% endif %}">
           <li>
             <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
               <i data-lucide="home"></i> Home
@@ -61,7 +61,7 @@
               <i data-lucide="search"></i> Browse Items
             </a>
           </li>
-          <li>
+          <li class="nav-link-how-it-works">
             <a href="{{ url_for('index') }}#how-it-works" class="nav-link">
               <i data-lucide="help-circle"></i> How It Works
             </a>

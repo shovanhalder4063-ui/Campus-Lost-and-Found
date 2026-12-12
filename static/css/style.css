@@ -319,6 +319,10 @@ img {
   list-style: none;
 }
 
+.nav-links-authenticated .nav-link-how-it-works {
+  display: none;
+}
+
 .nav-link {
   font-size: 0.92rem;
   font-weight: 600;
@@ -329,6 +333,7 @@ img {
   padding: 0.5rem 0.85rem;
   border-radius: var(--radius-full);
   transition: all var(--transition-fast);
+  white-space: nowrap;
 }
 
 .nav-link i {
@@ -508,10 +513,14 @@ img {
 }
 
 .user-name {
+  max-width: 7rem;
+  overflow: hidden;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-role-badge {
