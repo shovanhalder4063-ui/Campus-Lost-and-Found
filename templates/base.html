@@ -28,8 +28,9 @@
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <!-- Fixed ambient background video -->
-  <video class="site-background-video" autoplay muted loop playsinline aria-hidden="true">
+  <video class="site-background-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
     <source src="{{ url_for('static', filename='videos/bwu-intro-video.mp4') }}" type="video/mp4">
   </video>
   <div class="site-background-overlay" aria-hidden="true"></div>
@@ -82,6 +83,17 @@
 
       <!-- Header Action Buttons -->
       <div class="nav-actions">
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin_moderation') }}" class="theme-toggle" title="Moderation center" aria-label="Moderation center">
+              <i data-lucide="shield-check"></i>
+            </a>
+          {% endif %}
+          <a href="{{ url_for('notifications') }}" class="notification-bell" title="Notifications" aria-label="Notifications{% if unread_notification_count %}, {{ unread_notification_count }} unread{% endif %}">
+            <i data-lucide="bell"></i>
+            {% if unread_notification_count %}<span class="notification-badge">{{ unread_notification_count if unread_notification_count < 100 else '99+' }}</span>{% endif %}
+          </a>
+        {% endif %}
         <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode">
           <i data-lucide="moon" class="theme-icon-dark"></i>
           <i data-lucide="sun" class="theme-icon-light"></i>
@@ -156,6 +168,14 @@
             <a href="{{ url_for('matches_explorer') }}" class="mobile-nav-item {% if request.endpoint == 'matches_explorer' %}active{% endif %}">
               <i data-lucide="sparkles"></i> AI Matches Hub
             </a>
+            <a href="{{ url_for('notifications') }}" class="mobile-nav-item {% if request.endpoint == 'notifications' %}active{% endif %}">
+              <i data-lucide="bell"></i> Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}
+            </a>
+            {% if current_user.is_admin %}
+              <a href="{{ url_for('admin_moderation') }}" class="mobile-nav-item {% if request.endpoint == 'admin_moderation' %}active{% endif %}">
+                <i data-lucide="shield-check"></i> Moderation Center
+              </a>
+            {% endif %}
             <div class="mobile-action-buttons">
               <a href="{{ url_for('report_lost') }}" class="btn btn-sm btn-outline-lost btn-block">
                 <i data-lucide="alert-circle"></i> Report Lost Item
@@ -196,7 +216,7 @@
   </div>
 
   <!-- Main View Container -->
-  <main class="main-content">
+  <main class="main-content" id="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Moderation Center{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div class="browse-header-row">
+    <div>
+      <div class="hero-live-pill" style="margin-bottom: 0.5rem;"><i data-lucide="shield-check"></i><span>Administrator</span></div>
+      <h1 class="section-title">Moderation Center</h1>
+      <p class="section-desc">Review the latest reports and unresolved ownership claims.</p>
+    </div>
+  </div>
+
+  <section class="moderation-section">
+    <h2 class="section-title" style="font-size: 1.25rem;">Open Claims</h2>
+    {% if open_claims %}
+      <div class="moderation-list">
+        {% for claim in open_claims %}
+          <article class="moderation-row">
+            <div><strong>{{ claim.item.title }}</strong><p>{{ claim.message }}</p></div>
+            <span class="badge {{ claim.status_badge_class }}">{{ claim.status|capitalize }}</span>
+            <a href="{{ url_for('item_detail', item_id=claim.item_id) }}" class="btn btn-secondary btn-sm">Review</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-desc">No open claims require review.</p>
+    {% endif %}
+  </section>
+
+  <section class="moderation-section">
+    <h2 class="section-title" style="font-size: 1.25rem;">Recent Reports</h2>
+    {% if recent_items %}
+      <div class="moderation-list">
+        {% for item in recent_items %}
+          <article class="moderation-row">
+            <div><strong>{{ item.title }}</strong><p>{{ item.category }} · {{ item.location }} · {{ item.report_type|capitalize }}</p></div>
+            <span class="badge {{ item.status_badge_class }}">{{ item.status|replace('_', ' ')|capitalize }}</span>
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-secondary btn-sm">Open</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-desc">No reports found.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

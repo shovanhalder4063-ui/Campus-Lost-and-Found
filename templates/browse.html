@@ -89,6 +89,32 @@
           </div>
         </div>
 
+        <!-- Listing Status -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="status">Status</label>
+          <div class="select-wrapper">
+            <select name="status" id="status" class="form-select">
+              <option value="active" {% if current_status == 'active' %}selected{% endif %}>Active</option>
+              <option value="pending_return" {% if current_status == 'pending_return' %}selected{% endif %}>Pending Return</option>
+              <option value="resolved" {% if current_status == 'resolved' %}selected{% endif %}>Resolved</option>
+              <option value="closed" {% if current_status == 'closed' %}selected{% endif %}>Closed</option>
+              <option value="all" {% if current_status == 'all' %}selected{% endif %}>All Statuses</option>
+            </select>
+            <i data-lucide="chevron-down" class="select-chevron"></i>
+          </div>
+        </div>
+
+        <!-- Incident Date Range -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="date_from">From Date</label>
+          <input type="date" name="date_from" id="date_from" class="form-control" value="{{ current_date_from }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="date_to">To Date</label>
+          <input type="date" name="date_to" id="date_to" class="form-control" value="{{ current_date_to }}">
+        </div>
+
         <!-- Sort By -->
         <div class="form-group" style="margin-bottom: 0;">
           <label class="form-label" for="sort">Sort By</label>
@@ -115,7 +141,7 @@
     </form>
 
     <!-- Active Filters Summary Chips -->
-    {% if current_q or current_category or current_location or current_type != 'all' %}
+    {% if current_q or current_category or current_location or current_type != 'all' or current_status != 'active' or current_date_from or current_date_to %}
       <div class="active-filter-chips-row">
         <span class="active-filters-label">Active filters:</span>
         {% if current_q %}
@@ -131,6 +157,21 @@
         {% if current_category %}
           <a href="{{ url_for('browse', q=current_q, type=current_type, location=current_location, sort=current_sort) }}" class="active-filter-pill">
             <span>Category: {{ current_category }}</span> &times;
+          </a>
+        {% endif %}
+        {% if current_status != 'active' %}
+          <a href="{{ url_for('browse', q=current_q, type=current_type, category=current_category, location=current_location, date_from=current_date_from, date_to=current_date_to, sort=current_sort) }}" class="active-filter-pill">
+            <span>Status: {{ current_status.replace('_', ' ')|capitalize }}</span> &times;
+          </a>
+        {% endif %}
+        {% if current_date_from %}
+          <a href="{{ url_for('browse', q=current_q, type=current_type, category=current_category, location=current_location, status=current_status, date_to=current_date_to, sort=current_sort) }}" class="active-filter-pill">
+            <span>From: {{ current_date_from }}</span> &times;
+          </a>
+        {% endif %}
+        {% if current_date_to %}
+          <a href="{{ url_for('browse', q=current_q, type=current_type, category=current_category, location=current_location, status=current_status, date_from=current_date_from, sort=current_sort) }}" class="active-filter-pill">
+            <span>To: {{ current_date_to }}</span> &times;
           </a>
         {% endif %}
         {% if current_location %}
@@ -206,7 +247,7 @@
     {% if pagination.pages > 1 %}
       <div class="pagination-wrapper">
         {% if pagination.has_prev %}
-          <a href="{{ url_for('browse', page=pagination.prev_num, q=current_q, type=current_type, category=current_category, location=current_location, sort=current_sort) }}" class="btn btn-secondary btn-sm">
+          <a href="{{ url_for('browse', page=pagination.prev_num, q=current_q, type=current_type, category=current_category, location=current_location, status=current_status, date_from=current_date_from, date_to=current_date_to, sort=current_sort) }}" class="btn btn-secondary btn-sm">
             <i data-lucide="chevron-left"></i> Previous
           </a>
         {% else %}
@@ -220,7 +261,7 @@
         </span>
 
         {% if pagination.has_next %}
-          <a href="{{ url_for('browse', page=pagination.next_num, q=current_q, type=current_type, category=current_category, location=current_location, sort=current_sort) }}" class="btn btn-secondary btn-sm">
+          <a href="{{ url_for('browse', page=pagination.next_num, q=current_q, type=current_type, category=current_category, location=current_location, status=current_status, date_from=current_date_from, date_to=current_date_to, sort=current_sort) }}" class="btn btn-secondary btn-sm">
             Next <i data-lucide="chevron-right"></i>
           </a>
         {% else %}

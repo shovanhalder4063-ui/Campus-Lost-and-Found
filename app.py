@@ -27,7 +27,7 @@ from sqlalchemy import or_
 
 from config import config, BASE_DIR
 from extensions import db, login_manager, csrf, migrate
-from models import User, Item, Claim
+from models import User, Item, Claim, Notification
 from forms import (
     RegistrationForm,
     LoginForm,
@@ -121,6 +121,8 @@ def create_app(config_name="default"):
     # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
+    with app.app_context():
+        db.create_all()
     login_manager.init_app(app)
     csrf.init_app(app)
 
@@ -193,12 +195,18 @@ def create_app(config_name="default"):
         report_type = request.args.get("type", "all").strip().lower()
         category = request.args.get("category", "").strip()
         location = request.args.get("location", "").strip()
+        status = request.args.get("status", "active").strip().lower()
+        date_from = request.args.get("date_from", "").strip()
+        date_to = request.args.get("date_to", "").strip()
         sort_by = request.args.get("sort", "newest").strip().lower()
         page = request.args.get("page", 1, type=int)
         per_page = 9
 
-        # Base query: non-deleted items
-        item_query = Item.query.filter(Item.status.in_(["active", "pending_return"]))
+        # Base query: allow explicitly filtering all active/handover states
+        if status in ("active", "pending_return", "resolved", "closed"):
+            item_query = Item.query.filter(Item.status == status)
+        else:
+            item_query = Item.query.filter(Item.status.in_(["active", "pending_return"]))
 
         # Filter by report_type
         if report_type in ("lost", "found"):
@@ -211,6 +219,20 @@ def create_app(config_name="default"):
         # Filter by location
         if location:
             item_query = item_query.filter(Item.location.ilike(f"%{location}%"))
+
+        # Filter by incident date range
+        if date_from:
+            try:
+                from datetime import date
+                item_query = item_query.filter(Item.incident_date >= date.fromisoformat(date_from))
+            except ValueError:
+                date_from = ""
+        if date_to:
+            try:
+                from datetime import date
+                item_query = item_query.filter(Item.incident_date <= date.fromisoformat(date_to))
+            except ValueError:
+                date_to = ""
 
         # Search keyword across title, description, and location
         if query_text:
@@ -238,6 +260,9 @@ def create_app(config_name="default"):
             current_type=report_type,
             current_category=category,
             current_location=location,
+            current_status=status,
+            current_date_from=date_from,
+            current_date_to=date_to,
             current_sort=sort_by,
         )
 
@@ -534,6 +559,13 @@ def create_app(config_name="default"):
                 status="pending",
             )
             db.session.add(claim)
+            db.session.flush()
+            db.session.add(Notification(
+                user_id=item.user_id,
+                title="New ownership claim",
+                message=f"{claim.claimant.safe_display_name} submitted a claim on {item.title}.",
+                link=url_for("item_detail", item_id=item.id),
+            ))
             db.session.commit()
 
             flash("Your ownership claim has been submitted to the poster for verification.", "success")
@@ -559,6 +591,12 @@ def create_app(config_name="default"):
                 return redirect(request.referrer or url_for("item_detail", item_id=item.id))
             claim.status = "approved"
             item.status = "pending_return"
+            db.session.add(Notification(
+                user_id=claim.claimant_id,
+                title="Claim approved",
+                message=f"Your claim for {item.title} was approved. Coordinate the handover.",
+                link=url_for("item_detail", item_id=item.id),
+            ))
             Claim.query.filter(
                 Claim.item_id == item.id,
                 Claim.id != claim.id,
@@ -571,6 +609,12 @@ def create_app(config_name="default"):
                 flash("Only pending claims can be rejected.", "warning")
                 return redirect(request.referrer or url_for("item_detail", item_id=item.id))
             claim.status = "rejected"
+            db.session.add(Notification(
+                user_id=claim.claimant_id,
+                title="Claim rejected",
+                message=f"Your claim for {item.title} was rejected.",
+                link=url_for("item_detail", item_id=item.id),
+            ))
             db.session.commit()
             flash(f"Claim #{claim.id} has been rejected.", "info")
         elif action == "resolve":
@@ -579,8 +623,14 @@ def create_app(config_name="default"):
                 return redirect(request.referrer or url_for("item_detail", item_id=item.id))
             claim.status = "resolved"
             item.status = "resolved"
+            db.session.add(Notification(
+                user_id=claim.claimant_id,
+                title="Handover confirmed",
+                message=f"The handover for {item.title} was confirmed.",
+                link=url_for("item_detail", item_id=item.id),
+            ))
             db.session.commit()
-            flash(f"Handover confirmed! Item #{item.id} has been marked as Reunited/Resolved.", "success")
+            flash("Handover confirmed! The item has been marked as Reunited / Resolved.", "success")
         else:
             flash("Invalid claim action.", "danger")
 
@@ -714,6 +764,56 @@ def create_app(config_name="default"):
             db.session.add(user)
             print(f"Admin user {email} created successfully.")
         db.session.commit()
+
+    @app.context_processor
+    def inject_notifications():
+        if not current_user.is_authenticated:
+            return {"unread_notification_count": 0, "recent_notifications": []}
+        notifications = (
+            Notification.query.filter_by(user_id=current_user.id)
+            .order_by(Notification.created_at.desc())
+            .limit(5)
+            .all()
+        )
+        unread_count = Notification.query.filter_by(user_id=current_user.id, is_read=False).count()
+        return {"unread_notification_count": unread_count, "recent_notifications": notifications}
+
+    @app.route("/notifications")
+    @login_required
+    def notifications():
+        items = (
+            Notification.query.filter_by(user_id=current_user.id)
+            .order_by(Notification.created_at.desc())
+            .all()
+        )
+        return render_template("notifications.html", notifications=items)
+
+    @app.route("/notifications/read", methods=["POST"])
+    @login_required
+    def mark_notifications_read():
+        Notification.query.filter_by(user_id=current_user.id, is_read=False).update(
+            {Notification.is_read: True}, synchronize_session=False
+        )
+        db.session.commit()
+        return redirect(request.referrer or url_for("notifications"))
+
+    @app.route("/health")
+    def health():
+        try:
+            db.session.execute(db.text("SELECT 1"))
+            return {"status": "ok", "database": "connected"}, 200
+        except Exception:
+            current_app.logger.exception("Health check failed")
+            return {"status": "degraded", "database": "disconnected"}, 503
+
+    @app.route("/admin/moderation")
+    @login_required
+    def admin_moderation():
+        if not current_user.is_admin:
+            abort(403)
+        recent_items = Item.query.order_by(Item.created_at.desc()).limit(30).all()
+        open_claims = Claim.query.filter(Claim.status.in_(["pending", "approved"])).order_by(Claim.created_at.desc()).limit(30).all()
+        return render_template("admin_moderation.html", recent_items=recent_items, open_claims=open_claims)
 
     return app
 

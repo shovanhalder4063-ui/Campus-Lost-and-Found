@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div class="browse-header-row">
+    <div>
+      <div class="hero-live-pill" style="margin-bottom: 0.5rem;"><i data-lucide="bell"></i><span>Activity Center</span></div>
+      <h1 class="section-title">Notifications</h1>
+      <p class="section-desc">Updates about claims, approvals, and handovers.</p>
+    </div>
+    {% if notifications %}
+      <form action="{{ url_for('mark_notifications_read') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary btn-sm"><i data-lucide="check-check"></i> Mark all read</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="notification-list">
+    {% for notification in notifications %}
+      <article class="notification-item{% if not notification.is_read %} unread{% endif %}">
+        <div class="notification-icon"><i data-lucide="{% if 'approved' in notification.title|lower or 'confirmed' in notification.title|lower %}circle-check{% else %}bell{% endif %}"></i></div>
+        <div class="notification-copy">
+          <h2>{{ notification.title }}</h2>
+          <p>{{ notification.message }}</p>
+          <span>{{ notification.created_at.strftime('%b %d, %Y at %I:%M %p') }}</span>
+        </div>
+        {% if notification.link %}<a href="{{ notification.link }}" class="btn btn-secondary btn-sm">View</a>{% endif %}
+      </article>
+    {% else %}
+      <div class="empty-state"><div class="empty-icon-box"><i data-lucide="bell-off"></i></div><h3 class="empty-title">No notifications yet</h3><p class="empty-desc">Claim and handover updates will appear here.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

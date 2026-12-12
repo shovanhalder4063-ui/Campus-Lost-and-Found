@@ -26,6 +26,7 @@ class User(UserMixin, db.Model):
     # Relationships
     items = db.relationship("Item", backref="poster", lazy="dynamic", cascade="all, delete-orphan")
     claims = db.relationship("Claim", backref="claimant", lazy="dynamic", cascade="all, delete-orphan")
+    notifications = db.relationship("Notification", backref="recipient", lazy="dynamic", cascade="all, delete-orphan")
 
     def set_password(self, password: str):
         """Securely hash and store the user's password using scrypt or pbkdf2."""
@@ -111,6 +112,19 @@ class Item(db.Model):
 
     def __repr__(self):
         return f"<Item #{self.id} [{self.report_type.upper()}] {self.title}>"
+
+
+class Notification(db.Model):
+    """Persistent in-app notification for a user."""
+    __tablename__ = "notifications"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    title = db.Column(db.String(150), nullable=False)
+    message = db.Column(db.String(500), nullable=False)
+    link = db.Column(db.String(255), nullable=True)
+    is_read = db.Column(db.Boolean, default=False, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
 
 
 class Claim(db.Model):
