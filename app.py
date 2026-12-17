@@ -121,8 +121,6 @@ def create_app(config_name="default"):
     # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
-    with app.app_context():
-        db.create_all()
     login_manager.init_app(app)
     csrf.init_app(app)
 

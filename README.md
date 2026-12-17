@@ -137,6 +137,8 @@ flask --app app db stamp head
 ```
 Then use `flask --app app db upgrade` for future schema updates. Do not stamp a database that has not been backed up or whose schema differs from the current models.
 
+The Windows launcher checks unversioned databases before upgrading. It records the current migration revision automatically only when the existing schema exactly matches the current models; if it does not match, it stops and asks you to back up the database and follow the instructions above.
+
 ### Step 6: Seed the Database with Sample Campus Data
 After applying migrations, run the seeding script to insert realistic campus items (Dell chargers, Student IDs, scientific calculators, water bottles):
 ```powershell

@@ -50,6 +50,15 @@ if defined INSTALL_DEPS (
     echo installed>"venv\.dependencies_installed"
 )
 
+echo Checking the database migration history...
+"venv\Scripts\python.exe" scripts\prepare_database.py
+if errorlevel 1 (
+    echo.
+    echo Database setup could not safely continue. See the message above.
+    pause
+    exit /b 1
+)
+
 echo Applying database migrations...
 "venv\Scripts\python.exe" -m flask --app app db upgrade
 if errorlevel 1 (
@@ -69,7 +78,7 @@ echo To stop the website, close this window or press Ctrl+C.
 echo.
 
 REM Open the browser a few seconds after the server starts.
-start "" cmd /c "timeout /t 3 /nobreak >nul & start "" http://127.0.0.1:5000"
+start "" cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:5000"
 
 REM Run Flask in this window.
 "venv\Scripts\python.exe" app.py
